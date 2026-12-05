@@ -547,7 +547,7 @@ class Wx:
             # 超时不视为错误，由后续二维码加载检测兜底
             print_info("正在加载登录页面...")
             try:
-                await page.wait_for_load_state("networkidle", timeout=10000)
+                await page.wait_for_load_state("domcontentloaded", timeout=15000)
             except Exception:
                 pass
 
@@ -558,7 +558,9 @@ class Wx:
             if not await self._wait_qrcode_ready(page, qr_tag):
                 raise Exception("二维码加载超时，请重试")
             # 获取二维码图片URL
-            qrcode = await page.query_selector(qr_tag)
+            qrcode = await page.wait_for_selector(qr_tag, timeout=30000)
+            if qrcode is None:
+                raise Exception("二维码元素未找到")
             code_src = await qrcode.get_attribute("src")
             print("正在生成二维码图片...")
             print(f"code_src:{code_src}")
